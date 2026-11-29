@@ -3,14 +3,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import useAuthStore from '../store/authStore';
-import { loginUser, verify2fa } from '../services/authService';
+import { loginUser } from '../services/authService';
 import Toast from '../components/Toast';
 import useToast from '../hooks/useToast';
 
 const Login = () => {
   const [form, setForm] = useState({ email: '', password: '' });
-  const [twoFactorCode, setTwoFactorCode] = useState('');
-  const [pending2FA, setPending2FA] = useState(null);
   const { setAuth, setLoading, loading } = useAuthStore();
   const navigate = useNavigate();
   const { toast, showToast } = useToast();
@@ -23,20 +21,9 @@ const Login = () => {
     e.preventDefault();
     try {
       setLoading(true);
-      if (pending2FA) {
-        const { data } = await verify2fa({ email: pending2FA.email, code: twoFactorCode });
-        setAuth({ user: data.user, token: data.token });
-        navigate('/dashboard');
-      } else {
-        const { data } = await loginUser(form);
-        if (data.requires2FA) {
-          setPending2FA(data.user);
-          showToast('Enter your 2FA code to continue', 'info');
-        } else {
-          setAuth({ user: data.user, token: data.token });
-          navigate('/dashboard');
-        }
-      }
+      const { data } = await loginUser(form);
+      setAuth({ user: data.user, token: data.token });
+      navigate('/dashboard');
     } catch (error) {
       showToast(error.response?.data?.message || 'Login failed', 'error');
     } finally {
@@ -59,14 +46,6 @@ const Login = () => {
             value={form.password}
             onChange={handleChange}
           />
-          {pending2FA && (
-            <Input
-              label="2FA Code"
-              name="twoFactorCode"
-              value={twoFactorCode}
-              onChange={(e) => setTwoFactorCode(e.target.value)}
-            />
-          )}
           <Button className="w-full" disabled={loading}>
             {loading ? 'Authenticating...' : 'Login'}
           </Button>

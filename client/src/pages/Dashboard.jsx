@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import BalanceCard from '../components/BalanceCard';
 import TransactionCard from '../components/TransactionCard';
 import useWalletStore from '../store/walletStore';
@@ -7,20 +7,28 @@ import Loader from '../components/Loader';
 
 const Dashboard = () => {
   const { wallet, history, setWallet, setHistory, loading, setLoading } = useWalletStore();
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const load = async () => {
       try {
         setLoading(true);
+        setError('');
         const [walletRes, historyRes] = await Promise.all([fetchWallet(), fetchHistory()]);
         setWallet(walletRes.data);
         setHistory(historyRes.data);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Could not load your wallet. Please try again.');
       } finally {
         setLoading(false);
       }
     };
     load();
   }, [setHistory, setLoading, setWallet]);
+
+  if (error) {
+    return <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>;
+  }
 
   if (loading || !wallet) {
     return (

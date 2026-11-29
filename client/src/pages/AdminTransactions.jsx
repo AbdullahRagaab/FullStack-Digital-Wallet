@@ -10,7 +10,7 @@ const AdminTransactions = () => {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">All Transactions</h1>
-      <div className="overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow dark:border dark:border-slate-700 transition-colors">
+      <div className="overflow-x-auto rounded-2xl bg-white dark:bg-slate-800 shadow dark:border dark:border-slate-700 transition-colors">
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
           <thead className="bg-slate-50 dark:bg-slate-700/50">
             <tr>

@@ -7,10 +7,10 @@ const Navbar = () => {
   const { isDarkMode, toggleDarkMode } = useThemeStore();
 
   return (
-    <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:bg-slate-900 dark:border-slate-700 transition-colors">
+    <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:px-6 md:py-4 dark:bg-slate-900 dark:border-slate-700 transition-colors">
       <div>
         <p className="text-xs uppercase tracking-widest text-slate-400 dark:text-slate-500">Digital Wallet</p>
-        <p className="text-lg font-semibold text-slate-900 dark:text-white">Secure Payments Hub</p>
+        <p className="hidden text-lg font-semibold text-slate-900 dark:text-white md:block">Secure Payments Hub</p>
       </div>
       <div className="flex items-center gap-4">
         <button
@@ -28,7 +28,7 @@ const Navbar = () => {
             </svg>
           )}
         </button>
-        <div className="text-right">
+        <div className="hidden text-right sm:block">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">{user?.name}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
         </div>

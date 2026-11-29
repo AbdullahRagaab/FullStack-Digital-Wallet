@@ -12,6 +12,8 @@ const Admin = () => {
         setLoading(true);
         const [usersRes, txRes] = await Promise.all([fetchUsers(), fetchAdminTransactions()]);
         setStats({ users: usersRes.data.length, transactions: txRes.data.length });
+      } catch {
+        setStats({ users: 0, transactions: 0 });
       } finally {
         setLoading(false);
       }

@@ -13,5 +13,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-export default api;
+// An expired or invalid token sends the user back to the login page.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url || '';
+    const isAuthCall = url.startsWith('/auth/');
+    if (error.response?.status === 401 && !isAuthCall && localStorage.getItem('wallet_token')) {
+      localStorage.removeItem('wallet_token');
+      localStorage.removeItem('wallet_user');
+      window.location.assign('/login');
+    }
+    return Promise.reject(error);
+  },
+);
 
+export default api;
