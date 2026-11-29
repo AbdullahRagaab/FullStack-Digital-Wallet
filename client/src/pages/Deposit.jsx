@@ -53,31 +53,10 @@ const Deposit = () => {
                 </div>
               </div>
 
-              {/* Payment Methods */}
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Payment Method</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 px-3 py-3 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all"
-                  >
-                    <span>💳</span>
-                    Card
-                  </button>
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 px-3 py-3 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all"
-                  >
-                    <span>🏦</span>
-                    Bank
-                  </button>
-                </div>
-              </div>
-
               {/* Info Box */}
               <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/50 p-4 transition-colors">
                 <p className="text-xs text-emerald-900 dark:text-emerald-400">
-                  <span className="font-semibold">Demo Mode:</span> Use any amount to test. Integration ready for Stripe/PayPal.
+                  <span className="font-semibold">Demo mode:</span> deposits are simulated and no real money moves. Limit: 10,000 per day.
                 </p>
               </div>
 
@@ -114,8 +93,8 @@ const Deposit = () => {
                   <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 3.062v6.118a3.066 3.066 0 01-3.062 3.062H7.117a3.066 3.066 0 01-3.062-3.062V6.517a3.066 3.066 0 012.812-3.062zm7.958 5.953a.75.75 0 00-1.08-.022L9 12.846l-1.146-1.081a.75.75 0 10-1.08 1.022l1.82 1.708a.75.75 0 001.056-.004l4.5-4.693a.75.75 0 00-.022-1.077z" clipRule="evenodd" />
                 </svg>
               </div>
-              <p className="font-semibold text-slate-900 dark:text-white">Verified</p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">All transactions checked</p>
+              <p className="font-semibold text-slate-900 dark:text-white">Simulated</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">No real payment provider</p>
             </div>
           </div>
         </div>

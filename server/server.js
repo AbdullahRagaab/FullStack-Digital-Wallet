@@ -2,12 +2,14 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import walletRoutes from './routes/walletRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import errorHandler from './middleware/errorHandler.js';
 
 dotenv.config();
 
@@ -45,16 +47,32 @@ app.use(cors(corsOptions));
 
 app.use(helmet());
 app.use(morgan('dev'));
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '10kb' }));
+
+// Brute force protection on login and register, and a general limit on the API.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Try again in a few minutes.' },
+});
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Slow down.' },
+});
 
 app.get('/health', (req, res) => {
   res.status(200).json({ ok: true });
 });
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/wallet', walletRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/wallet', apiLimiter, walletRoutes);
+app.use('/api/admin', apiLimiter, adminRoutes);
 
 app.use((err, req, res, next) => {
   if (err && err.message && err.message.includes('Origin not allowed')) {
@@ -62,6 +80,8 @@ app.use((err, req, res, next) => {
   }
   next(err);
 });
+
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
@@ -77,6 +97,7 @@ const startServer = async () => {
 
   } catch (error) {
     console.error('Failed to start server:', error.message);
+    process.exit(1);
   }
 };
 

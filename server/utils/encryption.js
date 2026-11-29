@@ -20,6 +20,7 @@ export const encrypt = (text) => {
 
 export const decrypt = (hash) => {
   if (!hash) return hash;
+  if (!hash.includes(':')) return hash; // value saved before encryption was added
   const [ivHex, encryptedHex] = hash.split(':');
   const iv = Buffer.from(ivHex, 'hex');
   const encryptedText = Buffer.from(encryptedHex, 'hex');

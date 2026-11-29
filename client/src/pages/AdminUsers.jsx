@@ -4,20 +4,29 @@ import Button from '../components/Button';
 
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchUsers().then(({ data }) => setUsers(data));
+    fetchUsers()
+      .then(({ data }) => setUsers(data))
+      .catch((err) => setError(err.response?.data?.message || 'Could not load users.'));
   }, []);
 
   const handleToggle = async (user) => {
-    const { data } = await toggleUserBlock(user._id, !user.isBlocked);
-    setUsers((prev) => prev.map((u) => (u._id === user._id ? data : u)));
+    try {
+      setError('');
+      const { data } = await toggleUserBlock(user._id, !user.isBlocked);
+      setUsers((prev) => prev.map((u) => (u._id === user._id ? data : u)));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update this user.');
+    }
   };
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Manage Users</h1>
-      <div className="overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow dark:border dark:border-slate-700 transition-colors">
+      {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      <div className="overflow-x-auto rounded-2xl bg-white dark:bg-slate-800 shadow dark:border dark:border-slate-700 transition-colors">
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
           <thead className="bg-slate-50 dark:bg-slate-700/50">
             <tr>

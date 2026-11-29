@@ -1,110 +1,86 @@
-# 💳 Digital Wallet Project (React + Node.js + MongoDB)
+# Digital Wallet
 
-**A full-stack digital wallet application with secure authentication, transaction management, and modern responsive UI.  
-Built with React, Node.js, Express, and MongoDB.**
+A full-stack digital wallet demo: register, deposit, withdraw, send money to another user, and view history. Admins can list users and block or unblock them.
 
----
+Live demo: https://abdullah-wallet.vercel.app
+(The API runs on a free Render plan, so the first request after idle can take about 20 seconds.)
 
-## 🖥️ Frontend (Client)
+> Payments are simulated. No real money moves and there is no payment provider.
 
-**Technologies Used:**
-- React 18 + TypeScript
-- React Router DOM v6
-- Zustand (State Management)
-- Axios (HTTP Requests)
-- JWT Authentication (`jwt-decode`)
-- Tailwind CSS + PostCSS + Autoprefixer (Styling)
-- Vite (Build Tool)
-- ESLint + eslint-plugin-react (Linting)
-- clsx (Utility class management)
+## Stack
 
+- Client: React 18 (JavaScript), Vite, Tailwind CSS, Zustand, React Router, Axios
+- Server: Node.js, Express 4, MongoDB with Mongoose, JWT, bcryptjs, Helmet, CORS, express-rate-limit
 
----
+## Features
 
+- Register and login with JWT (7 day token), passwords hashed with bcrypt
+- Deposit, withdraw and transfer with validated amounts (max 2 decimals, max 10,000 per operation)
+- Daily deposit cap of 10,000 per user
+- Balance changes are atomic (`findOneAndUpdate` with `$inc` and a balance guard), so parallel requests cannot overspend. A failed transfer credit refunds the sender
+- Transaction history shows sent (-) and received (+) transfers
+- Role based access: `user` and `admin`. Admins can list users and transactions and block or unblock users (not themselves or other admins). Blocked users lose access immediately
+- Rate limits: 30 auth requests per 15 minutes, 120 API requests per minute, 10kb body limit
+- Phone numbers are encrypted at rest (AES)
+- Light and dark mode
 
-## ⚙️ Backend (Server)
+## Not included
 
-**Technologies Used:**
-- Node.js + Express
-- MongoDB with Mongoose
-- bcryptjs (Password Hashing)
-- jsonwebtoken (JWT Auth)
-- Helmet (Security Headers)
-- CORS (Cross-Origin Requests)
-- express-rate-limit (Rate Limiting)
-- validator.js (Validation)
-- Morgan (Logging)
-- dotenv (Environment Variables)
-- Nodemon + ESLint (Dev Tools)
+No real 2FA, refresh tokens, password reset, email verification, charts, pagination or real payment gateway.
 
----
+## Run locally
 
-## 🔐 Authentication & Authorization
+Requirements: Node 18+ and a MongoDB database (local or Atlas).
 
-- JWT-based authentication (Access + Refresh tokens)
-- Role-based access: `user` vs `admin`
-- Protected routes for sensitive pages
-- Users can only access/edit their own data
-- Admins can manage all users & transactions
+```bash
+# server
+cd server
+cp .env.example .env     # fill in the values
+npm install
+npm run dev              # http://localhost:5000
 
----
+# client (new terminal)
+cd client
+cp .env.example .env
+npm install
+npm run dev              # http://localhost:5173
+```
 
-## 💳 Wallet & Transactions
+### Environment variables
 
-- Users can add, view, update, and delete wallet transactions
-- **Transaction attributes:**
-  - `amount`
-  - `type` (`income` / `expense`)
-  - `category`
-  - `date`
-  - `description`
-- Balance automatically calculated
-- CRUD operations via backend API
+Server (`server/.env`):
 
----
+| Name | Purpose |
+| --- | --- |
+| `MONGO_URI` | MongoDB connection string |
+| `MONGO_DB` | Optional database name |
+| `JWT_SECRET` | Secret used to sign tokens |
+| `AES_SECRET` | Secret used to encrypt phone numbers |
+| `CLIENTURL` | Allowed CORS origin(s), comma separated |
+| `PORT` | Optional, default 5000 |
 
-## 📊 Dashboard & Analytics
+Client (`client/.env`): `VITE_API_URL`, for example `http://localhost:5000/api`.
 
-- Transaction history table
-- Total income vs total expenses
-- Charts for visual insights (optional: Recharts or Chart.js)
-- Filter transactions by date, category, or type
+### Making an admin
 
----
+There is no admin signup. Register a normal user, then set `role` to `admin` on that user in the database.
 
-## 👥 Users & Profiles
+## API
 
-- User profile management (`full_name`, `email`, `username`, `profile_picture`)
-- Password hashing with bcryptjs
-- JWT authentication for secure sessions
-- Admin panel to manage all users
+| Method | Route | Notes |
+| --- | --- | --- |
+| POST | `/api/auth/register`, `/api/auth/login` | |
+| GET | `/api/wallet`, `/api/wallet/history` | balance and own history |
+| POST | `/api/wallet/deposit`, `/withdraw`, `/transfer` | `{ amount }`, transfer also `{ recipientEmail }` |
+| GET | `/api/admin/users`, `/api/admin/transactions` | admin only |
+| PATCH | `/api/admin/user/:id/block` | admin only, `{ isBlocked }` |
+| GET | `/health` | health check |
 
----
+## Deploy
 
-## 🖌️ UI / UX
+- Client: Vercel, root directory `client`, env `VITE_API_URL`. `client/vercel.json` rewrites all routes to `index.html`.
+- Server: Render (or any Node host), root directory `server`, start command `npm start`.
 
-- Modern, responsive design (mobile & desktop)
-- Tailwind CSS for fast styling
-- Interactive components: modals, forms, select dropdowns
-- Clear navigation with React Router v6
-- Status indicators and interactive elements for better workflow
+## License
 
-
----
-
-
-<img width="1326" height="621" alt="Image" src="https://github.com/user-attachments/assets/983de170-7bc0-488b-913d-0e15ba8f64f6" />
-
-<img width="1325" height="614" alt="Image" src="https://github.com/user-attachments/assets/b8dfee66-4b0a-4b4e-97e5-f1d3b89614db" />
-
-<img width="1337" height="628" alt="Image" src="https://github.com/user-attachments/assets/24b6bb22-aa49-401a-92f5-2a6d958c4830" />
-
-<img width="1339" height="626" alt="Image" src="https://github.com/user-attachments/assets/9360f39b-8c20-42fa-97cd-5c75c523ec3b" />
-
-<img width="1341" height="626" alt="Image" src="https://github.com/user-attachments/assets/d720dbcf-77b8-4a75-acfb-ebee1ff70222" />
-
-<img width="1340" height="626" alt="Image" src="https://github.com/user-attachments/assets/faecea34-f9a5-4c93-8f00-184a02c5a97c" />
-
-<img width="1339" height="628" alt="Image" src="https://github.com/user-attachments/assets/6b7bf933-eda8-4cbc-8d6f-1f03f0b39341" />
-
-<img width="1341" height="629" alt="Image" src="https://github.com/user-attachments/assets/539bda11-e9c7-4b6e-aeec-caf7ff00eec6" />
+MIT
