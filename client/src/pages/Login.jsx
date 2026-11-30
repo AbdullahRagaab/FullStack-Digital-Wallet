@@ -22,7 +22,7 @@ const Login = () => {
     try {
       setLoading(true);
       const { data } = await loginUser(form);
-      setAuth({ user: data.user, token: data.token });
+      setAuth({ user: data.user });
       navigate('/dashboard');
     } catch (error) {
       showToast(error.response?.data?.message || 'Login failed', 'error');
@@ -49,6 +49,11 @@ const Login = () => {
           <Button className="w-full" disabled={loading}>
             {loading ? 'Authenticating...' : 'Login'}
           </Button>
+          <p className="text-center text-sm">
+            <Link to="/forgot-password" className="text-brand-600 dark:text-brand-400">
+              Forgot password?
+            </Link>
+          </p>
           <p className="text-center text-sm text-slate-500 dark:text-slate-400">
             No account?{' '}
             <Link to="/register" className="text-brand-600 dark:text-brand-400">

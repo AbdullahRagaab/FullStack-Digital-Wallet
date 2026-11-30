@@ -12,11 +12,13 @@ const userSchema = new mongoose.Schema(
       get: decrypt,
       set: encrypt,
     },
-    walletBalance: { type: Number, default: 0 },
     transactions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Transaction' }],
     twoFactorEnabled: { type: Boolean, default: false },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     isBlocked: { type: Boolean, default: false },
+    passwordChangedAt: { type: Date },
+    resetTokenHash: { type: String },
+    resetTokenExpires: { type: Date },
   },
   { timestamps: true, toJSON: { getters: true }, toObject: { getters: true } },
 );
@@ -27,6 +29,10 @@ userSchema.pre('save', async function hashPassword(next) {
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  if (!this.isNew) {
+    // Sessions issued before this moment stop working.
+    this.passwordChangedAt = new Date();
+  }
   return next();
 });
 

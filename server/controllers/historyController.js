@@ -84,18 +84,18 @@ export const getStats = async (req, res, next) => {
       const entry = byDay.get(tx.createdAt.toISOString().slice(0, 10));
       if (!entry) continue;
       if (direction === 'in') {
-        entry.in = Math.round((entry.in + tx.amount) * 100) / 100;
-        totalIn += tx.amount;
+        entry.in += tx.amountCents;
+        totalIn += tx.amountCents;
       } else {
-        entry.out = Math.round((entry.out + tx.amount) * 100) / 100;
-        totalOut += tx.amount;
+        entry.out += tx.amountCents;
+        totalOut += tx.amountCents;
       }
     }
     res.json({
       days,
-      series,
-      totalIn: Math.round(totalIn * 100) / 100,
-      totalOut: Math.round(totalOut * 100) / 100,
+      series: series.map((e) => ({ date: e.date, in: e.in / 100, out: e.out / 100 })),
+      totalIn: totalIn / 100,
+      totalOut: totalOut / 100,
     });
   } catch (error) {
     next(error);

@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp } from './helpers.js';
+import { sessionOf, startApp } from './helpers.js';
 
 let t;
 let admin;
@@ -11,7 +11,7 @@ before(async () => {
   await t.mongoose.connection.collection('users').updateOne({ email: admin.email }, { $set: { role: 'admin' } });
   // log in again so the token carries the admin role
   const login = await t.call('POST', '/auth/login', { email: admin.email, password: 'Passw0rdA' });
-  admin.token = login.json.token;
+  admin.token = sessionOf(login);
   user = await t.register('Normal');
 });
 after(async () => {

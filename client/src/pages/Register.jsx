@@ -22,7 +22,7 @@ const Register = () => {
     try {
       setLoading(true);
       const { data } = await registerUser(form);
-      setAuth({ user: data.user, token: data.token });
+      setAuth({ user: data.user });
       showToast('Account created successfully', 'success');
       navigate('/dashboard');
     } catch (error) {

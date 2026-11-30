@@ -14,10 +14,12 @@ Live demo: https://abdullah-wallet.vercel.app
 
 ## Features
 
-- Register and login with JWT (7 day token), passwords hashed with bcrypt
+- Register and login. The session is a JWT in an httpOnly, SameSite cookie (12 hours), so page scripts cannot read it. Passwords are hashed with bcrypt
+- Forgot password (one-time link by email, valid 30 minutes, only a hash is stored), change password (signs out older sessions), edit profile (name, phone)
 - Deposit, withdraw and transfer with validated amounts (max 2 decimals, max 10,000 per operation)
 - Daily deposit cap of 10,000 per user
-- Balance changes are atomic (`findOneAndUpdate` with `$inc` and a balance guard), so parallel requests cannot overspend. A failed transfer credit refunds the sender
+- Money is stored as whole cents (integers), so there is no floating point drift. The API shows dollars
+- Deposit, withdraw and transfer run inside MongoDB transactions (balances plus the transaction record commit together or not at all), with a balance guard so parallel requests cannot overspend
 - Transaction history with pagination, filters (type, date range), search (name, email, reference, amount), sorting, a 14 day in/out chart and CSV export. Sent transfers show -, received show +
 - Role based access: `user` and `admin`. Admins can list users and transactions and block or unblock users (not themselves or other admins). Blocked users lose access immediately
 - Rate limits: 30 auth requests per 15 minutes, 120 API requests per minute, 10kb body limit
@@ -26,7 +28,7 @@ Live demo: https://abdullah-wallet.vercel.app
 
 ## Not included
 
-No real 2FA, refresh tokens, password reset, email verification or real payment gateway.
+No real 2FA, refresh tokens, email verification (changing the email address is not allowed) or real payment gateway. Password reset emails need SMTP settings (below); without them no email is sent.
 
 ## Tests
 
@@ -67,8 +69,11 @@ Server (`server/.env`):
 | `AES_SECRET` | Secret used to encrypt phone numbers |
 | `CLIENTURL` | Allowed CORS origin(s), comma separated |
 | `PORT` | Optional, default 5000 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Needed to send password reset emails |
 
-Client (`client/.env`): `VITE_API_URL`, for example `http://localhost:5000/api`.
+MongoDB must run as a replica set (MongoDB Atlas does) because of transactions. On start the server converts old dollar amounts to cents once (it only adds fields).
+
+Client: in production the app calls `/api` on its own site and `client/vercel.json` forwards it to the backend, so the login cookie is first party. In development `vite` proxies `/api` to `http://localhost:5000` (override with `DEV_API_TARGET`).
 
 ### Making an admin
 
@@ -78,7 +83,11 @@ There is no admin signup. Register a normal user, then set `role` to `admin` on 
 
 | Method | Route | Notes |
 | --- | --- | --- |
-| POST | `/api/auth/register`, `/api/auth/login` | |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | sets or clears the session cookie |
+| GET | `/api/auth/me` | current user |
+| PATCH | `/api/auth/profile` | `{ name, phone }` |
+| POST | `/api/auth/change-password` | `{ currentPassword, newPassword }` |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | `{ email }`, `{ token, password }` |
 | GET | `/api/wallet`, `/api/wallet/history` | balance and last 50 transactions |
 | GET | `/api/wallet/transactions` | paged history. Query: `page`, `limit` (max 50), `type`, `from`, `to`, `q`, `sort` |
 | GET | `/api/wallet/transactions/export` | CSV with the same filters (max 5000 rows) |
@@ -90,7 +99,7 @@ There is no admin signup. Register a normal user, then set `role` to `admin` on 
 
 ## Deploy
 
-- Client: Vercel, root directory `client`, env `VITE_API_URL`. `client/vercel.json` rewrites all routes to `index.html`.
+- Client: Vercel, root directory `client`. `client/vercel.json` forwards `/api/*` to the backend and rewrites other routes to `index.html`.
 - Server: Render (or any Node host), root directory `server`, start command `npm start`.
 
 ## License

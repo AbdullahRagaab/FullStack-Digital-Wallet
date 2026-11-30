@@ -62,7 +62,7 @@ export const buildHistoryFilter = async (userId, options) => {
     const ids = people.map((p) => p._id);
     const search = [{ reference: regex }];
     if (ids.length) search.push({ fromUser: { $in: ids } }, { toUser: { $in: ids } });
-    if (/^\d+(\.\d{1,2})?$/.test(options.q)) search.push({ amount: Number(options.q) });
+    if (/^\d+(\.\d{1,2})?$/.test(options.q)) search.push({ amountCents: Math.round(Number(options.q) * 100) });
     and.push({ $or: search });
   }
   return { $and: and };
@@ -76,7 +76,8 @@ export const describe = (tx, userId) => {
   return {
     _id: tx._id,
     type: tx.type,
-    amount: tx.amount,
+    amount: tx.amountCents / 100,
+    amountCents: tx.amountCents,
     status: tx.status,
     reference: tx.reference || '',
     createdAt: tx.createdAt,
@@ -99,7 +100,7 @@ export const toCsv = (rows) => {
       csvText(new Date(r.createdAt).toISOString()),
       csvText(r.type),
       csvText(r.direction),
-      (r.direction === 'out' ? -r.amount : r.amount).toFixed(2),
+      ((r.direction === 'out' ? -r.amountCents : r.amountCents) / 100).toFixed(2),
       csvText(r.counterpart?.email || ''),
       csvText(r.reference),
       csvText(r.status),

@@ -3,8 +3,11 @@ import { useEffect } from 'react';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
 import useThemeStore from './store/themeStore';
+import useAuthStore from './store/authStore';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import SendMoney from './pages/SendMoney';
@@ -17,6 +20,11 @@ import AdminTransactions from './pages/AdminTransactions';
 
 const App = () => {
   const isDarkMode = useThemeStore((state) => state.isDarkMode);
+  const initAuth = useAuthStore((state) => state.init);
+
+  useEffect(() => {
+    initAuth();
+  }, [initAuth]);
 
   useEffect(() => {
     if (isDarkMode) {
@@ -31,6 +39,8 @@ const App = () => {
       <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>

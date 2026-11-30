@@ -4,12 +4,14 @@ import dotenv from 'dotenv';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import walletRoutes from './routes/walletRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
+import { migrateMoneyToCents } from './utils/migrateMoney.js';
 
 dotenv.config();
 
@@ -50,11 +52,12 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 app.use(express.json({ limit: '10kb' }));
+app.use(cookieParser());
 
 // Brute force protection on login and register, and a general limit on the API.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: Number(process.env.AUTH_RATE_LIMIT || 30),
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many attempts. Try again in a few minutes.' },
@@ -92,6 +95,8 @@ const startServer = async () => {
     console.log('Connecting to MongoDB...');
     await connectDB();
     console.log('MongoDB Connected!');
+    const migrated = await migrateMoneyToCents();
+    console.log(`Money migration: ${migrated.wallets} wallets, ${migrated.transactions} transactions converted to cents`);
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
