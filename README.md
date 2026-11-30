@@ -3,11 +3,10 @@
 A full-stack digital wallet demo: register, deposit, withdraw, send money to another user, and view history. Admins can list users and block or unblock them.
 
 Live demo: https://abdullah-wallet.vercel.app
-(The API runs on a free Render plan, so the first request after idle can take about 50 seconds.)
 
 ![Transactions with the in/out chart](docs/screenshots/transactions.png)
 
-> Payments are simulated. No real money moves and there is no payment provider.
+> Payments are simulated, so no real money moves.
 
 ## Screenshots
 
@@ -39,10 +38,6 @@ Taken on the live site with demo data.
 - Rate limits: 30 auth requests per 15 minutes, 10 password reset requests per hour, 120 API requests per minute, 10kb body limit
 - Phone numbers are encrypted at rest (AES)
 - Light and dark mode
-
-## Not included
-
-No real 2FA, refresh tokens, email verification (changing the email address is not allowed) or real payment gateway. Password reset emails need SMTP settings (below); without them the request is accepted but no email is sent. The live demo has no SMTP configured, so reset emails are not sent there.
 
 ## Tests
 
