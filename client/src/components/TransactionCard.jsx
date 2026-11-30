@@ -2,7 +2,11 @@ import useAuthStore from '../store/authStore';
 
 const TransactionCard = ({ tx }) => {
   const userId = useAuthStore((state) => state.user?.id);
-  const sentByMe = tx.type === 'withdraw' || (tx.type === 'transfer' && tx.fromUser === userId);
+  // The history API sends the direction. Raw transactions (dashboard) are worked out here.
+  const sentByMe =
+    tx.direction !== undefined
+      ? tx.direction === 'out'
+      : tx.type === 'withdraw' || (tx.type === 'transfer' && tx.fromUser === userId);
   const label = tx.type === 'transfer' ? (sentByMe ? 'Sent' : 'Received') : tx.type;
 
   return (
@@ -14,6 +18,11 @@ const TransactionCard = ({ tx }) => {
         </p>
       </div>
       <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        {tx.counterpart && (
+          <p>
+            {sentByMe ? 'To' : 'From'}: {tx.counterpart.name} ({tx.counterpart.email})
+          </p>
+        )}
         <p>Status: {tx.status}</p>
         {tx.reference && <p>Reference: {tx.reference}</p>}
         <p>{new Date(tx.createdAt).toLocaleString()}</p>

@@ -46,7 +46,9 @@ app.use(cors(corsOptions));
 
 
 app.use(helmet());
-app.use(morgan('dev'));
+if (process.env.NODE_ENV !== 'test') {
+  app.use(morgan('dev'));
+}
 app.use(express.json({ limit: '10kb' }));
 
 // Brute force protection on login and register, and a general limit on the API.
@@ -101,4 +103,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (process.env.NODE_ENV !== 'test') {
+  startServer();
+}
+
+export default app;

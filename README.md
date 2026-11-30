@@ -18,7 +18,7 @@ Live demo: https://abdullah-wallet.vercel.app
 - Deposit, withdraw and transfer with validated amounts (max 2 decimals, max 10,000 per operation)
 - Daily deposit cap of 10,000 per user
 - Balance changes are atomic (`findOneAndUpdate` with `$inc` and a balance guard), so parallel requests cannot overspend. A failed transfer credit refunds the sender
-- Transaction history shows sent (-) and received (+) transfers
+- Transaction history with pagination, filters (type, date range), search (name, email, reference, amount), sorting, a 14 day in/out chart and CSV export. Sent transfers show -, received show +
 - Role based access: `user` and `admin`. Admins can list users and transactions and block or unblock users (not themselves or other admins). Blocked users lose access immediately
 - Rate limits: 30 auth requests per 15 minutes, 120 API requests per minute, 10kb body limit
 - Phone numbers are encrypted at rest (AES)
@@ -26,7 +26,16 @@ Live demo: https://abdullah-wallet.vercel.app
 
 ## Not included
 
-No real 2FA, refresh tokens, password reset, email verification, charts, pagination or real payment gateway.
+No real 2FA, refresh tokens, password reset, email verification or real payment gateway.
+
+## Tests
+
+The server has 36 automated tests (Node's built-in test runner against an in-memory MongoDB): auth, deposits, withdrawals, transfers, race conditions, the daily deposit cap, admin rules, rate limiting, history filters, CSV and stats. The client has unit tests (Vitest). GitHub Actions runs both and builds the client on every push and pull request.
+
+```bash
+cd server && npm test
+cd client && npm test
+```
 
 ## Run locally
 
@@ -70,7 +79,10 @@ There is no admin signup. Register a normal user, then set `role` to `admin` on 
 | Method | Route | Notes |
 | --- | --- | --- |
 | POST | `/api/auth/register`, `/api/auth/login` | |
-| GET | `/api/wallet`, `/api/wallet/history` | balance and own history |
+| GET | `/api/wallet`, `/api/wallet/history` | balance and last 50 transactions |
+| GET | `/api/wallet/transactions` | paged history. Query: `page`, `limit` (max 50), `type`, `from`, `to`, `q`, `sort` |
+| GET | `/api/wallet/transactions/export` | CSV with the same filters (max 5000 rows) |
+| GET | `/api/wallet/stats?days=14` | money in and out per day |
 | POST | `/api/wallet/deposit`, `/withdraw`, `/transfer` | `{ amount }`, transfer also `{ recipientEmail }` |
 | GET | `/api/admin/users`, `/api/admin/transactions` | admin only |
 | PATCH | `/api/admin/user/:id/block` | admin only, `{ isBlocked }` |
