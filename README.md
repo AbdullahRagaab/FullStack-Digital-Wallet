@@ -5,11 +5,21 @@ A full-stack digital wallet demo: register, deposit, withdraw, send money to ano
 Live demo: https://abdullah-wallet.vercel.app
 (The API runs on a free Render plan, so the first request after idle can take about 50 seconds.)
 
-![Transactions page](docs/screenshots/transactions-desktop.png)
-
-<img src="docs/screenshots/transactions-mobile.png" alt="Transactions page on mobile" width="260"> <img src="docs/screenshots/settings-desktop.png" alt="Settings page" width="520">
+![Transactions with the in/out chart](docs/screenshots/transactions.png)
 
 > Payments are simulated. No real money moves and there is no payment provider.
+
+## Screenshots
+
+Taken on the live site with demo data.
+
+| | |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png)<br>Dashboard | ![Transactions filtered](docs/screenshots/transactions-filtered.png)<br>Transactions: search, type filter, 14 day chart, CSV export |
+| ![Settings](docs/screenshots/settings.png)<br>Settings: edit profile and change password | ![Forgot password](docs/screenshots/forgot-password.png)<br>Forgot password |
+| ![Reset password](docs/screenshots/reset-password.png)<br>Reset password page | ![Dark mode](docs/screenshots/transactions-dark.png)<br>Dark mode |
+
+<img src="docs/screenshots/transactions-mobile.png" alt="Transactions on mobile" width="240"> <img src="docs/screenshots/settings-mobile.png" alt="Settings on mobile" width="240">
 
 ## Stack
 
