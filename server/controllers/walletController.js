@@ -3,6 +3,7 @@ import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 import { isString, toCents, validateAmount } from '../utils/validateInput.js';
 import { fraudCheck } from '../utils/fraudCheck.js';
+import { HttpError, withTransaction } from '../utils/withTransaction.js';
 
 // Simulated payment processor. No real money moves.
 const mockPaymentProcessor = async () => {
@@ -10,34 +11,28 @@ const mockPaymentProcessor = async () => {
   return { status: 'approved', reference: `PAY-${Date.now()}` };
 };
 
-// Balance changes are single atomic updates, so two requests at the same time
-// can never spend the same money twice.
-const debit = (userId, amount, entry) =>
+// Each balance change is one atomic update, and the whole operation (balances plus
+// the transaction record) runs inside a database transaction, so it all happens or none of it.
+const debit = (userId, cents, entry, session) =>
   Wallet.findOneAndUpdate(
-    { userId, balance: { $gte: amount } },
-    { $inc: { balance: -amount }, $push: { history: entry } },
-    { new: true },
+    { userId, balanceCents: { $gte: cents } },
+    { $inc: { balanceCents: -cents }, $push: { history: entry } },
+    { new: true, session },
   );
 
-const credit = (userId, amount, entry) =>
+const credit = (userId, cents, entry, session) =>
   Wallet.findOneAndUpdate(
     { userId },
-    { $inc: { balance: amount }, $push: { history: entry } },
-    { new: true },
+    { $inc: { balanceCents: cents }, $push: { history: entry } },
+    { new: true, session },
   );
 
-const recordTransaction = async (data, userChanges) => {
-  const transaction = await Transaction.create({ ...data, status: 'completed' });
-  await Promise.all(
-    userChanges.map(({ userId, delta }) =>
-      User.findByIdAndUpdate(userId, {
-        $inc: { walletBalance: delta },
-        $push: { transactions: transaction._id },
-      }),
-    ),
-  );
+const createTransaction = async (data, session) => {
+  const [transaction] = await Transaction.create([{ ...data, status: 'completed' }], { session });
   return transaction;
 };
+
+const AMOUNT_MESSAGE = 'Enter an amount between 0.01 and 10000 with at most 2 decimals';
 
 export const getWallet = async (req, res, next) => {
   try {
@@ -68,26 +63,28 @@ export const deposit = async (req, res, next) => {
   try {
     const amount = req.body.amount;
     if (!validateAmount(amount)) {
-      return res.status(400).json({ message: 'Enter an amount between 0.01 and 10000 with at most 2 decimals' });
+      return res.status(400).json({ message: AMOUNT_MESSAGE });
     }
-    if (!(await fraudCheck(req.user, amount))) {
+    const cents = toCents(amount);
+    if (!(await fraudCheck(req.user, cents))) {
       return res.status(403).json({ message: 'Daily deposit limit of 10000 reached' });
     }
     const payment = await mockPaymentProcessor();
-    const wallet = await credit(req.user._id, toCents(amount), {
-      type: 'deposit',
-      amount,
-      status: payment.status,
-      metadata: { reference: payment.reference },
+    const result = await withTransaction(async (session) => {
+      const wallet = await credit(
+        req.user._id,
+        cents,
+        { type: 'deposit', amountCents: cents, status: payment.status, metadata: { reference: payment.reference } },
+        session,
+      );
+      if (!wallet) throw new HttpError(404, 'Wallet not found');
+      const transaction = await createTransaction(
+        { type: 'deposit', amountCents: cents, toUser: req.user._id, reference: payment.reference },
+        session,
+      );
+      return { wallet, transaction };
     });
-    if (!wallet) {
-      return res.status(404).json({ message: 'Wallet not found' });
-    }
-    const transaction = await recordTransaction(
-      { type: 'deposit', amount, toUser: req.user._id, reference: payment.reference },
-      [{ userId: req.user._id, delta: amount }],
-    );
-    res.json({ wallet, transaction });
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -97,21 +94,21 @@ export const withdraw = async (req, res, next) => {
   try {
     const amount = req.body.amount;
     if (!validateAmount(amount)) {
-      return res.status(400).json({ message: 'Enter an amount between 0.01 and 10000 with at most 2 decimals' });
+      return res.status(400).json({ message: AMOUNT_MESSAGE });
     }
-    const wallet = await debit(req.user._id, toCents(amount), {
-      type: 'withdraw',
-      amount,
-      status: 'completed',
+    const cents = toCents(amount);
+    const result = await withTransaction(async (session) => {
+      const wallet = await debit(
+        req.user._id,
+        cents,
+        { type: 'withdraw', amountCents: cents, status: 'completed' },
+        session,
+      );
+      if (!wallet) throw new HttpError(400, 'Insufficient funds');
+      const transaction = await createTransaction({ type: 'withdraw', amountCents: cents, fromUser: req.user._id }, session);
+      return { wallet, transaction };
     });
-    if (!wallet) {
-      return res.status(400).json({ message: 'Insufficient funds' });
-    }
-    const transaction = await recordTransaction(
-      { type: 'withdraw', amount, fromUser: req.user._id },
-      [{ userId: req.user._id, delta: -amount }],
-    );
-    res.json({ wallet, transaction });
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -135,40 +132,26 @@ export const transfer = async (req, res, next) => {
     }
     const cents = toCents(amount);
 
-    const senderWallet = await debit(req.user._id, cents, {
-      type: 'transfer',
-      amount,
-      counterpart: recipient.email,
-      status: 'completed',
+    const transaction = await withTransaction(async (session) => {
+      const senderWallet = await debit(
+        req.user._id,
+        cents,
+        { type: 'transfer', amountCents: cents, counterpart: recipient.email, status: 'completed' },
+        session,
+      );
+      if (!senderWallet) throw new HttpError(400, 'Insufficient funds');
+      const recipientWallet = await credit(
+        recipient._id,
+        cents,
+        { type: 'transfer', amountCents: cents, counterpart: req.user.email, status: 'completed' },
+        session,
+      );
+      if (!recipientWallet) throw new HttpError(404, 'Recipient wallet not found');
+      return createTransaction(
+        { type: 'transfer', amountCents: cents, fromUser: req.user._id, toUser: recipient._id },
+        session,
+      );
     });
-    if (!senderWallet) {
-      return res.status(400).json({ message: 'Insufficient funds' });
-    }
-
-    let recipientWallet = null;
-    try {
-      recipientWallet = await credit(recipient._id, cents, {
-        type: 'transfer',
-        amount,
-        counterpart: req.user.email,
-        status: 'completed',
-      });
-    } catch (error) {
-      recipientWallet = null;
-    }
-    if (!recipientWallet) {
-      // The recipient could not be paid, so give the money back to the sender.
-      await Wallet.updateOne({ userId: req.user._id }, { $inc: { balance: cents } });
-      return res.status(500).json({ message: 'Transfer failed, no money was moved' });
-    }
-
-    const transaction = await recordTransaction(
-      { type: 'transfer', amount, fromUser: req.user._id, toUser: recipient._id },
-      [
-        { userId: req.user._id, delta: -amount },
-        { userId: recipient._id, delta: amount },
-      ],
-    );
     res.json({ transaction });
   } catch (error) {
     next(error);

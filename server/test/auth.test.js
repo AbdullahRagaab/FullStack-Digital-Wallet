@@ -10,10 +10,11 @@ after(async () => {
   await t.stop();
 });
 
-test('register returns a token and never the password hash', async () => {
+test('register sets an httpOnly session cookie and never returns the token or password hash', async () => {
   const { res } = await t.register('Alice');
   assert.equal(res.status, 201);
-  assert.ok(res.json.token);
+  assert.ok(res.headers.getSetCookie().some((c) => c.startsWith('wallet_session=') && /HttpOnly/i.test(c)));
+  assert.equal(res.json.token, undefined);
   assert.ok(!res.text.includes('$2'));
   assert.equal(res.json.user.role, 'user');
 });

@@ -1,28 +1,35 @@
 import { create } from 'zustand';
 import useWalletStore from './walletStore';
 import useTransactionStore from './transactionStore';
+import { getMe, logoutUser } from '../services/authService';
 
-const tokenFromStorage = localStorage.getItem('wallet_token');
-const userFromStorage = tokenFromStorage ? JSON.parse(localStorage.getItem('wallet_user') || '{}') : null;
-
+// The login token lives in an httpOnly cookie that page scripts cannot read.
+// The store only keeps the user's profile, loaded from the server.
 const useAuthStore = create((set) => ({
-  user: userFromStorage || null,
-  token: tokenFromStorage || null,
+  user: null,
+  checking: true,
   loading: false,
-  setAuth: ({ user, token }) => {
-    localStorage.setItem('wallet_token', token);
-    localStorage.setItem('wallet_user', JSON.stringify(user));
-    set({ user, token });
+  init: async () => {
+    try {
+      const { data } = await getMe();
+      set({ user: data.user, checking: false });
+    } catch {
+      set({ user: null, checking: false });
+    }
   },
-  logout: () => {
-    localStorage.removeItem('wallet_token');
-    localStorage.removeItem('wallet_user');
+  setAuth: ({ user }) => set({ user, checking: false }),
+  setUser: (user) => set({ user }),
+  logout: async () => {
+    try {
+      await logoutUser();
+    } catch {
+      // The cookie expires on its own if this fails.
+    }
     useWalletStore.setState({ wallet: null, history: [] });
     useTransactionStore.setState({ transactions: [] });
-    set({ user: null, token: null });
+    set({ user: null });
   },
   setLoading: (loading) => set({ loading }),
 }));
 
 export default useAuthStore;
-

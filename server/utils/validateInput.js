@@ -25,4 +25,5 @@ export const validateAmount = (amount) =>
   amount <= MAX_AMOUNT &&
   Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6;
 
-export const toCents = (amount) => Math.round(amount * 100) / 100;
+// Dollars to whole cents. Only call with an amount that passed validateAmount.
+export const toCents = (amount) => Math.round(amount * 100);
