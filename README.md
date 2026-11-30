@@ -3,14 +3,18 @@
 A full-stack digital wallet demo: register, deposit, withdraw, send money to another user, and view history. Admins can list users and block or unblock them.
 
 Live demo: https://abdullah-wallet.vercel.app
-(The API runs on a free Render plan, so the first request after idle can take about 20 seconds.)
+(The API runs on a free Render plan, so the first request after idle can take about 50 seconds.)
+
+![Transactions page](docs/screenshots/transactions-desktop.png)
+
+<img src="docs/screenshots/transactions-mobile.png" alt="Transactions page on mobile" width="260"> <img src="docs/screenshots/settings-desktop.png" alt="Settings page" width="520">
 
 > Payments are simulated. No real money moves and there is no payment provider.
 
 ## Stack
 
 - Client: React 18 (JavaScript), Vite, Tailwind CSS, Zustand, React Router, Axios
-- Server: Node.js, Express 4, MongoDB with Mongoose, JWT, bcryptjs, Helmet, CORS, express-rate-limit
+- Server: Node.js, Express 4, MongoDB with Mongoose, JWT, bcryptjs, Helmet, CORS, express-rate-limit, cookie-parser, Nodemailer
 
 ## Features
 
@@ -22,17 +26,17 @@ Live demo: https://abdullah-wallet.vercel.app
 - Deposit, withdraw and transfer run inside MongoDB transactions (balances plus the transaction record commit together or not at all), with a balance guard so parallel requests cannot overspend
 - Transaction history with pagination, filters (type, date range), search (name, email, reference, amount), sorting, a 14 day in/out chart and CSV export. Sent transfers show -, received show +
 - Role based access: `user` and `admin`. Admins can list users and transactions and block or unblock users (not themselves or other admins). Blocked users lose access immediately
-- Rate limits: 30 auth requests per 15 minutes, 120 API requests per minute, 10kb body limit
+- Rate limits: 30 auth requests per 15 minutes, 10 password reset requests per hour, 120 API requests per minute, 10kb body limit
 - Phone numbers are encrypted at rest (AES)
 - Light and dark mode
 
 ## Not included
 
-No real 2FA, refresh tokens, email verification (changing the email address is not allowed) or real payment gateway. Password reset emails need SMTP settings (below); without them no email is sent.
+No real 2FA, refresh tokens, email verification (changing the email address is not allowed) or real payment gateway. Password reset emails need SMTP settings (below); without them the request is accepted but no email is sent. The live demo has no SMTP configured, so reset emails are not sent there.
 
 ## Tests
 
-The server has 36 automated tests (Node's built-in test runner against an in-memory MongoDB): auth, deposits, withdrawals, transfers, race conditions, the daily deposit cap, admin rules, rate limiting, history filters, CSV and stats. The client has unit tests (Vitest). GitHub Actions runs both and builds the client on every push and pull request.
+The server has 50 automated tests (Node's built-in test runner against an in-memory MongoDB replica set): auth, cookie session, deposits, withdrawals, transfers, race conditions, integer cents, transaction rollback, the old-data migration, the daily deposit cap, admin rules, rate limiting, history filters, CSV and stats, profile edit, change and reset password. The client has 5 unit tests (Vitest). GitHub Actions (Node 20) runs both and builds the client on every push and pull request. The first server test run downloads a MongoDB binary.
 
 ```bash
 cd server && npm test
@@ -41,7 +45,7 @@ cd client && npm test
 
 ## Run locally
 
-Requirements: Node 18+ and a MongoDB database (local or Atlas).
+Requirements: Node 18+ and a MongoDB replica set (MongoDB Atlas, or a local one; a plain standalone `mongod` does not support transactions).
 
 ```bash
 # server
@@ -52,9 +56,8 @@ npm run dev              # http://localhost:5000
 
 # client (new terminal)
 cd client
-cp .env.example .env
 npm install
-npm run dev              # http://localhost:5173
+npm run dev              # http://localhost:5173, /api is proxied to the server
 ```
 
 ### Environment variables
@@ -67,13 +70,13 @@ Server (`server/.env`):
 | `MONGO_DB` | Optional database name |
 | `JWT_SECRET` | Secret used to sign tokens |
 | `AES_SECRET` | Secret used to encrypt phone numbers |
-| `CLIENTURL` | Allowed CORS origin(s), comma separated |
+| `CLIENTURL` | The frontend origin allowed by CORS, and used in reset links. Default `https://abdullah-wallet.vercel.app` (`http://localhost:5173` is always allowed) |
 | `PORT` | Optional, default 5000 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Needed to send password reset emails |
 
 MongoDB must run as a replica set (MongoDB Atlas does) because of transactions. On start the server converts old dollar amounts to cents once (it only adds fields).
 
-Client: in production the app calls `/api` on its own site and `client/vercel.json` forwards it to the backend, so the login cookie is first party. In development `vite` proxies `/api` to `http://localhost:5000` (override with `DEV_API_TARGET`).
+Client: no env vars needed. In production the app calls `/api` on its own site and `client/vercel.json` forwards it to the backend, so the login cookie is first party. In development `vite` proxies `/api` to `http://localhost:5000` (override with `DEV_API_TARGET`).
 
 ### Making an admin
 
@@ -100,7 +103,8 @@ There is no admin signup. Register a normal user, then set `role` to `admin` on 
 ## Deploy
 
 - Client: Vercel, root directory `client`. `client/vercel.json` forwards `/api/*` to the backend and rewrites other routes to `index.html`.
-- Server: Render (or any Node host), root directory `server`, start command `npm start`.
+- Server: Render (or any Node host). Leave the root directory empty, build command `cd server && npm install`, start command `cd server && npm start`. Set `NODE_ENV=production` (it makes the session cookie `Secure`) and the server variables above. If you change the backend URL, update the destination in `client/vercel.json`.
+- Both deploy automatically from `main`.
 
 ## License
 
