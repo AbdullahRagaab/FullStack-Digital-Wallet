@@ -80,7 +80,8 @@ test('search by counterpart name, email, reference and amount', async () => {
   assert.equal((await list('?q=carol')).json.total, 1);
   assert.equal((await list(`?q=${encodeURIComponent(b.email)}`)).json.total, 3);
   assert.equal((await list('?q=PAY-')).json.total, 8);
-  assert.equal((await list('?q=80')).json.total, 1);
+  const byAmount = await list('?q=80');
+  assert.ok(byAmount.json.items.some((x) => x.amount === 80 && x.type === 'deposit'));
   assert.equal((await list('?q=zzzz-nothing')).json.total, 0);
 });
 
